@@ -438,7 +438,7 @@
             <line x1="863" y1="112" x2="832" y2="138" stroke="#00A19A" stroke-width="2" marker-end="url(#a2)"/>
             <rect x="668" y="142" width="256" height="78" rx="8" fill="#0E2E2C"/>
             <text x="796" y="166" font-size="12" fill="#fff" text-anchor="middle">Central clean room</text>
-            <text x="796" y="186" font-size="10.5" fill="#BFE6E3" text-anchor="middle">approved code on a GPU</text>
+            <text x="796" y="186" font-size="10.5" fill="#BFE6E3" text-anchor="middle">provider's hidden code on a GPU</text>
             <text x="796" y="203" font-size="10.5" fill="#BFE6E3" text-anchor="middle">only its output comes back</text>
             <text x="796" y="248" font-size="11" fill="#B45309" text-anchor="middle">GPU in preview; tables out, 30 days</text>
           </svg>
@@ -768,7 +768,7 @@ REVOKE SELECT ON SHARE tuning_data_share FROM RECIPIENT model_provider;</pre>
       </div>
       <div class="card-text">
         <div class="diagram">
-          <svg viewBox="0 0 960 260" role="img" aria-label="Tuning in an approval-based clean room with the provider as runner">
+          <svg viewBox="0 0 960 260" role="img" aria-label="Tuning in a packaged clean room with shared output">
             <defs>
               <marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker>
             </defs>
@@ -779,29 +779,29 @@ REVOKE SELECT ON SHARE tuning_data_share FROM RECIPIENT model_provider;</pre>
             <rect x="734" y="40" width="210" height="140" rx="14" fill="#fff" stroke="#C9D8D6"/>
             <text x="839" y="68" font-size="14" fill="#0E2E2C" text-anchor="middle">Customer</text>
             <rect x="752" y="84" width="174" height="28" rx="6" fill="#1FDFD5" opacity=".2"/><text x="839" y="103" font-size="11" fill="#3B3D3E" text-anchor="middle">curated tables</text>
-            <rect x="752" y="120" width="174" height="28" rx="6" fill="#1FDFD5" opacity=".2"/><text x="839" y="139" font-size="11" fill="#3B3D3E" text-anchor="middle">reviews and approves code</text>
+            <rect x="752" y="120" width="174" height="28" rx="6" fill="#1FDFD5" opacity=".2"/><text x="839" y="139" font-size="11" fill="#3B3D3E" text-anchor="middle">triggers the run</text>
             <rect x="286" y="20" width="388" height="180" rx="14" fill="#0E2E2C"/>
             <rect x="286" y="20" width="388" height="6" rx="3" fill="#00A19A"/>
-            <text x="480" y="54" font-size="14.5" fill="#fff" text-anchor="middle">Approval-based clean room</text>
-            <text x="480" y="74" font-size="11" fill="#BFE6E3" text-anchor="middle">neither side sees the other's assets</text>
+            <text x="480" y="54" font-size="14.5" fill="#fff" text-anchor="middle">Packaged clean room, shared output on</text>
+            <text x="480" y="74" font-size="11" fill="#BFE6E3" text-anchor="middle">provider = package provider · neither side sees the other's assets</text>
             <rect x="316" y="92" width="328" height="44" rx="8" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.2)"/>
             <text x="480" y="112" font-size="12" fill="#fff" text-anchor="middle">Notebook on a clean room GPU</text>
-            <text x="480" y="128" font-size="10.5" fill="#BFE6E3" text-anchor="middle">runner: the provider · approved by the customer</text>
-            <text x="480" y="160" font-size="11" fill="#BFE6E3" text-anchor="middle">writes the tuned artefact to cr_output_schema</text>
-            <text x="480" y="178" font-size="11" fill="#BFE6E3" text-anchor="middle">(runner-only, as tables)</text>
+            <text x="480" y="128" font-size="10.5" fill="#BFE6E3" text-anchor="middle">code hidden from the customer · no per-version approvals</text>
+            <text x="480" y="160" font-size="11" fill="#BFE6E3" text-anchor="middle">writes the tuned artefact to cr_shared_output_schema</text>
+            <text x="480" y="178" font-size="11" fill="#BFE6E3" text-anchor="middle">(readable by both parties, as tables)</text>
             <line x1="226" y1="110" x2="282" y2="110" stroke="#00A19A" stroke-width="2" marker-end="url(#a6)"/>
             <line x1="734" y1="110" x2="678" y2="110" stroke="#00A19A" stroke-width="2" marker-end="url(#a6)"/>
             <rect x="286" y="220" width="388" height="34" rx="10" fill="#E6F7F6" stroke="#00A19A"/>
-            <text x="480" y="242" font-size="12" fill="#0E2E2C" text-anchor="middle">Provider's output catalog · read-only · 30 days, then copy out</text>
+            <text x="480" y="242" font-size="12" fill="#0E2E2C" text-anchor="middle">Shared output schema · read-only · 30 days, then copy out</text>
             <line x1="480" y1="200" x2="480" y2="216" stroke="#00A19A" stroke-width="2" marker-end="url(#a6)"/>
           </svg>
         </div>
         <p>Clean rooms come in three types: approval-based (every analysis approved by the others), packaged (the provider's code and data hidden from the consumer) and Genie (Beta). For tuning, the type matters more than it first appears.</p>
         <div class="two" style="margin-top:12px">
-          <div class="opt"><h4>Why approval-based, not packaged</h4><ul class="plain"><li>In a packaged room the provider can't see run output or output tables. Only the consumer can, so a tuned artefact would land with the customer.</li><li>In an approval-based room the designated runner gets the output. Make the provider the runner, and the customer's approval of the training code becomes its consent record.</li><li>Notebooks are visible to all parties in an approval-based room; data assets show only names and column types.</li></ul></div>
-          <div class="opt"><h4>Constraints to test</h4><ul class="plain"><li>GPU notebooks (1×A10, 1×H100, 1×RTX6000, 8×H100) need the Clean Rooms AI Runtime preview, with central rooms on AWS in <code>us-east-1</code>, <code>us-east-2</code>, <code>us-west-2</code>, <code>ca-central-1</code>, <code>eu-west-1</code> or <code>sa-east-1</code>, and on Azure in <code>eastus</code> or <code>westus</code>.</li><li>Output is tables only, up to 100 per run, kept 30 days. Weights must leave as rows: easy for a probe, awkward for a full model.</li><li>Any change to the code, accelerator or environment is a new version, approved again (up to 10 versions).</li></ul></div>
+          <div class="opt"><h4>Why packaged, with shared output on</h4><ul class="plain"><li>The provider's notebooks and its base weights in a volume are hidden from the customer, who sees analysis names only. The customer's data is hidden from the provider.</li><li>The customer only triggers runs, or schedules them; it doesn't write or approve the training code. Packaged rooms have no per-version approvals.</li><li>Runner output goes to the customer only, so the provider's code writes the tuned artefact to the shared output schema, which every collaborator can read. Shared output must be switched on when the room is created.</li></ul></div>
+          <div class="opt"><h4>Constraints to test</h4><ul class="plain"><li>GPU notebooks (1×A10, 1×H100, 1×RTX6000, 8×H100) need the Clean Rooms AI Runtime preview, with central rooms on AWS in <code>us-east-1</code>, <code>us-east-2</code>, <code>us-west-2</code>, <code>ca-central-1</code>, <code>eu-west-1</code> or <code>sa-east-1</code>, and on Azure in <code>eastus</code> or <code>westus</code>.</li><li>Output is tables only, up to 100 per run, kept 30 days. Weights must leave as rows: easy for a probe, awkward for a full model.</li><li>Packaged mode, shared output and the network policy are fixed at creation. Because the customer can't read the code, it should choose restricted egress.</li></ul></div>
         </div>
-        <div class="note">This tuning design is our reading of the documented behaviour, not a documented pattern; test it before relying on it. For clean rooms in depth, see <a href="https://dangold5.github.io/databricks-clean-rooms/" target="_blank" rel="noopener">the Clean Rooms page</a>.</div>
+        <div class="note">The closest published precedents are identity resolution providers, which offer packaged rooms with shared output on, and the Databricks blog on training in a clean room, where the data owner runs hidden training code and receives the model. Tuning with the provider receiving the artefact is our reading of the docs; test it before relying on it. For clean rooms in depth, see <a href="https://dangold5.github.io/databricks-clean-rooms/" target="_blank" rel="noopener">the Clean Rooms page</a>.</div>
         <div class="refs">
           <div class="t-label">References</div>
           <a href="https://docs.databricks.com/aws/en/clean-rooms/clean-room-notebook#gpu" target="_blank" rel="noopener">Clean room notebooks on GPU</a>
@@ -891,7 +891,7 @@ REVOKE SELECT ON SHARE tuning_data_share FROM RECIPIENT model_provider;</pre>
       <h2>To confirm, and preview features</h2>
       <p class="lead">In the interest of transparency, these points depend on features not yet GA, or on our reading of the documentation rather than a tested pattern.</p>
       <ul>
-        <li><span>Tuning in an approval-based clean room</span> with the provider as runner, and exporting learned updates from a clean room (consent step 1), are designs to test, not documented patterns.</li>
+        <li><span>Tuning in a packaged clean room</span> with the artefact returned through shared output, and the recommended serve-at-customer, tune-at-provider pattern, are assembled from documented capabilities; neither is a published pattern.</li>
         <li><span>Clean room GPU notebooks</span> need the Clean Rooms AI Runtime preview; the ML and AI base environments there are in Beta.</li>
         <li><span>8×B300</span> on AI Runtime is in Public Preview, on AWS, under a waitlist. <span>UCDataset</span> and <span>UCVolumeDataset</span> are in Beta.</li>
         <li><span>Which inference table variant</span> a GPU custom-model endpoint uses, and so its payload limit, is worth confirming at build time.</li>
