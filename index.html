@@ -370,7 +370,7 @@
             <rect x="24" y="210" width="700" height="44" rx="10" fill="#F6F8F8" stroke="#E3EBEA"/>
             <text x="44" y="237" font-size="12.5" fill="#0E2E2C">Step 0 · Nothing leaves: only the customer's own model improves</text>
             <rect x="84" y="158" width="700" height="44" rx="10" fill="#E6F7F6" stroke="#BFE6E3"/>
-            <text x="104" y="185" font-size="12.5" fill="#0E2E2C">Step 1 · Learned updates only, exported by approved clean room code</text>
+            <text x="104" y="185" font-size="12.5" fill="#0E2E2C">Step 1 · Learned updates only: tuned adapter shared back, or exported from a clean room</text>
             <rect x="144" y="106" width="700" height="44" rx="10" fill="#00A19A" opacity=".85"/>
             <text x="164" y="133" font-size="12.5" fill="#fff">Step 2 · Embeddings and outcomes, through a shared view</text>
             <rect x="204" y="54" width="700" height="44" rx="10" fill="#0E2E2C"/>
@@ -383,7 +383,7 @@
             <path d="M934,66 L940,54 L946,66 z" fill="#C9D8D6"/>
           </svg>
         </div>
-        <div class="note">Revoking a share stops future reads. It doesn't untrain a model that has already learned from the data, so what happens to derived weights is a contract question, not a platform one. Step 1 is a design to test, not a documented pattern; see <a href="#cr">Clean Rooms</a>.</div>
+        <div class="note">Revoking a share stops future reads. It doesn't untrain a model that has already learned from the data, so what happens to derived weights is a contract question, not a platform one. Step 1 needs no data to move: the customer shares its tuned adapter or model back through OpenSharing. The clean room route for step 1 is a design to test, not a documented pattern; see <a href="#cr">Clean Rooms</a>.</div>
       </div>
     </article>
   </section>
@@ -448,7 +448,7 @@
             <tr><th></th><th>A · Customer's account</th><th>B · Provider's account</th><th>C · Clean room</th></tr>
             <tr><td>Customer data leaves its account</td><td>No</td><td>Yes, shared and revocable</td><td>Only into the neutral room</td></tr>
             <tr><td>Provider weights visible to the customer</td><td>Yes: the licence is the guard</td><td>No</td><td>No</td></tr>
-            <tr><td>Serves goal</td><td>1</td><td>1 and 2</td><td>1, and 2 if updates may leave</td></tr>
+            <tr><td>Serves goal</td><td>1; and 2 if the customer shares the tuned updates back</td><td>1 and 2</td><td>1, and 2 if updates may leave</td></tr>
             <tr><td>GPU spend</td><td>Customer's bill</td><td>Provider's bill</td><td>To confirm</td></tr>
             <tr><td>Maturity</td><td>Standard features</td><td>Standard features</td><td>GPU notebooks need a preview; output as tables only</td></tr>
           </table>
@@ -891,7 +891,7 @@ REVOKE SELECT ON SHARE tuning_data_share FROM RECIPIENT model_provider;</pre>
       <h2>To confirm, and preview features</h2>
       <p class="lead">In the interest of transparency, these points depend on features not yet GA, or on our reading of the documentation rather than a tested pattern.</p>
       <ul>
-        <li><span>Tuning in an approval-based clean room</span> with the provider as runner, and exporting learned updates only (consent step 1), are designs to test, not documented patterns.</li>
+        <li><span>Tuning in an approval-based clean room</span> with the provider as runner, and exporting learned updates from a clean room (consent step 1), are designs to test, not documented patterns.</li>
         <li><span>Clean room GPU notebooks</span> need the Clean Rooms AI Runtime preview; the ML and AI base environments there are in Beta.</li>
         <li><span>8×B300</span> on AI Runtime is in Public Preview, on AWS, under a waitlist. <span>UCDataset</span> and <span>UCVolumeDataset</span> are in Beta.</li>
         <li><span>Which inference table variant</span> a GPU custom-model endpoint uses, and so its payload limit, is worth confirming at build time.</li>
