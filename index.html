@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Databricks — Fine-tuning on customer data</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* Teal palette */
+    --dk-teal:#00A19A;
+    --dk-deep:#00615C;
+    --dk-aqua:#1FDFD5;
+    --dk-tint:#E6F7F6;
+    --dk-night:#0E2E2C;
+    --dk-night-2:#0A2321;
+    --ink:#3B3D3E;
+    --muted:#6B7280;
+    --bg:#F5F8F8;
+    --card:#FFFFFF;
+    --line:#E3EBEA;
+    --warn:#B45309;
+    --warn-bg:#FEF6E7;
+    --risk:#BE123C;
+    --risk-bg:#FDECEF;
+    --shadow:0 1px 2px rgba(14,46,44,.05),0 8px 24px rgba(14,46,44,.07);
+    --shadow-lg:0 12px 40px rgba(14,46,44,.14);
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;scroll-padding-top:80px}
+  body{
+    font-family:'DM Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    color:var(--ink);background:var(--bg);line-height:1.6;font-size:15px;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:'Space Grotesk','DM Sans',sans-serif;letter-spacing:-.015em;font-weight:500}
+  a{color:inherit}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 22px}
+  .content-wrap{max-width:1000px;margin:0 auto;padding:0 22px}
+
+  /* ---------- NAV ---------- */
+  nav{position:sticky;top:0;z-index:50;background:rgba(14,46,44,.93);
+    backdrop-filter:saturate(140%) blur(12px);border-bottom:1px solid rgba(255,255,255,.08)}
+  .nav-in{display:flex;align-items:center;justify-content:center;gap:16px;height:56px}
+  .nav-brand{display:flex;align-items:center;gap:9px;color:#fff;font-weight:500;font-family:'Space Grotesk';white-space:nowrap;font-size:13.5px}
+  .nav-dot{width:20px;height:20px;background:var(--dk-teal);border-radius:6px;display:inline-block;flex:0 0 auto;box-shadow:0 0 0 4px rgba(0,161,154,.2)}
+  .nav-links{display:flex;gap:1px;flex-wrap:wrap;justify-content:center}
+  .nav-links a{color:#BFD3D1;text-decoration:none;font-size:12.5px;padding:6px 9px;border-radius:9px;white-space:nowrap;transition:.18s}
+  .nav-links a:hover{color:#fff;background:rgba(255,255,255,.08)}
+  .nav-links .sep{width:1px;background:rgba(255,255,255,.15);margin:6px 6px}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    background:radial-gradient(1100px 480px at 82% -10%,rgba(0,161,154,.38),transparent 60%),
+               linear-gradient(160deg,var(--dk-night) 0%,var(--dk-night-2) 100%);
+    color:#fff;padding:64px 0 86px;position:relative;overflow:hidden}
+  .hero:after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(560px 280px at 10% 110%,rgba(31,223,213,.14),transparent 60%)}
+  .hero .wrap{position:relative;z-index:2;max-width:920px}
+  .prepared{font-size:14px;color:#CFE0DE;margin-bottom:22px}
+  .eyebrow{display:inline-block;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
+    padding:5px 13px;border-radius:999px;font-size:12.5px;color:#E3EFEE;margin-bottom:20px}
+  .hero h1{font-size:clamp(32px,5vw,50px);line-height:1.08;margin-bottom:14px}
+  .hero .sub{font-size:clamp(16px,2vw,19px);color:#D3E4E2}
+  .hero-cta{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;text-decoration:none;font-weight:500;
+    padding:11px 20px;border-radius:11px;font-size:14.5px;transition:.2s;cursor:pointer;border:none;font-family:inherit}
+  .btn-primary{background:var(--dk-teal);color:#fff;box-shadow:0 8px 24px rgba(0,161,154,.35)}
+  .btn-primary:hover{background:var(--dk-deep);transform:translateY(-1px)}
+  .btn-ghost{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2)}
+  .btn-ghost:hover{background:rgba(255,255,255,.15)}
+  .intro-box{margin-top:32px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+    border-left:4px solid var(--dk-aqua);border-radius:13px;padding:16px 20px;max-width:800px}
+  .intro-box p{color:#E3EFEE;font-size:15px}
+
+  /* ---------- OVERVIEW STRIP ---------- */
+  .overview{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px 24px;margin-top:-44px;position:relative;z-index:5}
+  .overview h3{font-size:16px;margin-bottom:12px}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .tile{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#FBFDFD;text-decoration:none;display:block;transition:.18s}
+  a.tile:hover{border-color:var(--dk-teal);background:#fff}
+  .tile .k{font-family:'Space Grotesk';font-size:13px;color:var(--dk-teal)}
+  .tile .q{font-family:'Space Grotesk';font-size:17px;color:var(--dk-night);line-height:1.3;margin-top:2px}
+  .tile .a{font-size:13.5px;color:var(--muted);margin-top:6px}
+  .tile .n{font-family:'Space Grotesk';font-size:30px;color:var(--dk-deep);line-height:1.1}
+  .tile .who{font-size:13.5px;color:var(--muted);margin-top:4px}
+
+  /* ---------- PART HEADINGS ---------- */
+  .part{margin:48px 0 4px;display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px}
+  .part .lbl{font-family:'Space Grotesk';font-size:12.5px;color:var(--dk-teal);text-transform:uppercase;letter-spacing:.08em}
+  .part h2{font-size:24px;color:var(--dk-night)}
+  .part-lead{color:var(--muted);font-size:15px;margin-top:10px;max-width:780px}
+
+  /* ---------- SECTIONS / CARDS ---------- */
+  section.block{padding:24px 0 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);overflow:hidden;transition:.25s}
+  .card:hover{box-shadow:var(--shadow-lg)}
+  .card-head{display:flex;gap:14px;padding:20px 24px 16px;align-items:flex-start}
+  .num-badge{font-size:12px;font-weight:500;color:#fff;background:var(--dk-deep);border-radius:8px;
+    padding:3px 9px;font-family:'Space Grotesk';flex:0 0 auto;margin-top:3px}
+  .num-badge.alt{background:var(--dk-teal)}
+  .card h3{font-size:19px;color:var(--dk-night)}
+  .card .tagline{color:var(--muted);font-size:15px;margin-top:3px}
+  .card-text{padding:0 24px 18px;font-size:15px}
+  .card-text p + p{margin-top:8px}
+  .card-text > * + .benefit,.card-text > * + .note,.card-text > * + table{margin-top:14px}
+
+  .diagram{margin:4px 0 6px;border:1px solid var(--line);border-radius:12px;background:#FBFDFD;padding:10px}
+  .diagram svg{display:block;width:100%;height:auto}
+  .diagram svg text{font-family:'DM Sans',system-ui,sans-serif}
+  .caption{font-size:13px;color:var(--muted);margin-top:8px}
+
+  .toggle{margin:0 24px 20px;width:calc(100% - 48px);background:#F6FAFA;border:1px solid var(--line);
+    border-radius:11px;padding:11px 15px;display:flex;align-items:center;gap:10px;cursor:pointer;
+    font-size:14px;color:var(--ink);transition:.18s;font-family:inherit;text-align:left}
+  .toggle:hover{background:var(--dk-tint);border-color:#cfe5e3}
+  .toggle .chev{transition:transform .25s;font-size:11px;color:var(--muted)}
+  .toggle[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  .panel{max-height:0;overflow:hidden;transition:max-height .4s ease;padding:0 24px}
+  .panel-in{padding:0 0 22px}
+
+  ol.steps{list-style:none;counter-reset:step;display:grid;gap:10px}
+  ol.steps li{counter-increment:step;position:relative;padding:11px 14px 11px 46px;background:#FBFDFD;
+    border:1px solid var(--line);border-radius:10px;font-size:14.5px}
+  ol.steps li:before{content:counter(step);position:absolute;left:12px;top:10px;width:24px;height:24px;
+    background:var(--dk-teal);color:#fff;border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-size:12.5px;font-family:'Space Grotesk'}
+  ul.plain{list-style:none;display:grid;gap:8px}
+  ul.plain li{padding-left:18px;position:relative;font-size:14.5px}
+  ul.plain li:before{content:"";position:absolute;left:2px;top:10px;width:6px;height:6px;border-radius:2px;background:var(--dk-teal)}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .opt{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#FBFDFD}
+  .opt h4{font-family:'Space Grotesk';font-weight:500;font-size:15.5px;color:var(--dk-night);margin-bottom:6px}
+  .opt ul.plain li{font-size:14px}
+
+  code{background:#EDF4F3;color:var(--dk-deep);padding:1px 6px;border-radius:5px;font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .code-block{background:var(--dk-night-2);color:#8FF0E8;border-radius:11px;padding:15px 18px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.65;overflow-x:auto;margin-top:14px;white-space:pre}
+  .code-block .c{color:#6FA8A3}
+
+  .benefit{background:var(--dk-tint);border:1px solid #BFE6E3;border-radius:11px;padding:12px 16px;font-size:14.5px}
+  .benefit .lbl{color:var(--dk-deep);font-weight:600}
+  .note{margin-top:12px;background:#F6F8F8;border:1px solid var(--line);border-radius:11px;padding:11px 16px;font-size:13.5px;color:var(--muted)}
+
+  .tbl-wrap{overflow-x:auto}
+  table.cov{width:100%;border-collapse:collapse;font-size:14px}
+  table.cov th{text-align:left;font-weight:500;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:bottom}
+  table.cov td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.cov tr:last-child td{border-bottom:none}
+  table.cmp th:first-child,table.cmp td:first-child{color:var(--muted);width:150px}
+  table.cmp th.rec{color:var(--dk-deep)}
+  table.cmp td.rec{background:#F3FBFA}
+  .pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap}
+  .pill.yes{background:var(--dk-tint);color:var(--dk-deep)}
+  .pill.cond{background:var(--warn-bg);color:var(--warn)}
+  .pill.no{background:var(--risk-bg);color:var(--risk)}
+
+  .refs{margin-top:16px}
+  .refs .t-label{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px}
+  .refs a{display:inline-block;text-decoration:none;font-size:13px;color:var(--dk-deep);background:#F2F7F7;
+    border:1px solid var(--line);padding:6px 11px;border-radius:9px;margin:0 6px 6px 0;transition:.18s}
+  .refs a:hover{background:#fff;border-color:var(--dk-teal)}
+
+  /* ---------- RECOMMENDATION ---------- */
+  .reco{margin-top:24px;background:linear-gradient(135deg,var(--dk-deep),#00807A);color:#fff;border-radius:var(--radius);padding:24px 26px;box-shadow:var(--shadow)}
+  .reco h3{font-size:19px;color:#fff;margin-bottom:8px}
+  .reco p{color:#DDF3F1;font-size:15px}
+  .reco p + p{margin-top:8px}
+  .reco .qs{margin-top:14px;border-top:1px solid rgba(255,255,255,.2);padding-top:12px}
+  .reco .qs .t{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#A9E3DF;margin-bottom:6px}
+  .reco ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+  .reco li{font-size:14px;color:#EAF8F7;padding-left:14px;position:relative}
+  .reco li:before{content:"";position:absolute;left:0;top:9px;width:5px;height:5px;border-radius:2px;background:var(--dk-aqua)}
+
+  /* ---------- TO CONFIRM ---------- */
+  .reserves{background:var(--dk-night);color:#fff;padding:38px 0;margin-top:40px;border-radius:22px}
+  .reserves .wrap{max-width:920px}
+  .reserves h2{font-size:22px;color:#fff}
+  .reserves p.lead{color:#B6CCCA;margin-top:6px;font-size:15px;max-width:680px}
+  .reserves ul{list-style:none;margin-top:18px;display:grid;gap:9px}
+  .reserves li{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:11px;padding:12px 16px;font-size:14px;color:#D6E6E4}
+  .reserves li span{color:#fff}
+
+  /* ---------- FOOTER ---------- */
+  footer{padding:44px 0 56px;text-align:center}
+  .foot-cta{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:30px;max-width:620px;margin:0 auto}
+  .foot-logo{display:inline-flex;align-items:center;gap:10px;font-family:'Space Grotesk';font-size:18px;color:var(--dk-night);margin-bottom:12px}
+  .foot-cta p{color:var(--muted);font-size:15px;max-width:460px;margin:0 auto}
+  .foot-cta .small{font-size:12.5px;color:#9AAEAC;margin-top:12px}
+
+  @media(max-width:760px){
+    .nav-brand span.full{display:none}
+    .nav-links .sep{display:none}
+    .tiles,.two,.reco ul{grid-template-columns:1fr}
+    .hero{padding:48px 0 80px}
+    .reserves{border-radius:0}
+    table.cov:not(.cmp) th:nth-child(3),table.cov:not(.cmp) td:nth-child(3){display:none}
+  }
+  @media print{
+    nav,.hero-cta,.toggle{display:none}
+    .panel{max-height:none!important}
+    .card{break-inside:avoid;box-shadow:none}
+  }
+
+  /* ---------- ADDITIONS ---------- */
+  .tiles.tiles-4{grid-template-columns:repeat(4,1fr)}
+  .tiles-4 .n{font-size:24px}
+  table.cov td a{color:var(--dk-deep);font-weight:500;text-decoration:none}
+  table.cov td a:hover{text-decoration:underline}
+  .card-text a{color:var(--dk-deep)}
+  @media(max-width:760px){.tiles.tiles-4{grid-template-columns:1fr 1fr}}
+</style>
+
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-in">
+    <div class="nav-brand"><span class="nav-dot"></span><span class="full">Databricks<span class="cust"> · <span data-cfg="customer">Your company</span></span></span></div>
+    <div class="nav-links">
+      <a href="#loop">The loop</a>
+      <a href="#goals">Two goals</a>
+      <a href="#venues">Where it runs</a>
+      <a href="#method">Method</a>
+      <a href="#reco">First pattern</a>
+      <span class="sep"></span>
+      <a href="#it">Inference tables</a>
+      <a href="#air">AI Runtime</a>
+      <a href="#sharing">OpenSharing</a>
+      <a href="#cr">Clean Rooms</a>
+      <a href="#ft">Fine-tuning</a>
+      <a href="#release">Release</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="prepared">Prepared for <span data-cfg="for">model providers and their customers' data teams</span><span class="cust"> · <span data-cfg="customer">Your company</span></span></p>
+    <div class="eyebrow">Model improvement · customer data</div>
+    <h1>Improve a model on data you don't own</h1>
+    <p class="sub">Inference tables, AI Runtime, OpenSharing, Clean Rooms and fine-tuning on Databricks, and how they join into one loop</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#loop">Start with the loop</a>
+      <button class="btn btn-ghost" id="expandAll">Expand all details</button>
+    </div>
+    <div class="intro-box">
+      <p>A model provider's model gets better on its customers' data: their plants, their footage, their outcomes. The customer owns that data and the provider owns the weights, and neither wants to hand theirs over without limits. On Databricks, five capabilities cover the whole journey, from capturing data at inference time to releasing a better model. This page explains each of them and shows how they fit together.</p>
+    </div>
+  </div>
+</header>
+
+<div class="content-wrap">
+
+  <div class="overview">
+    <h3>Three decisions</h3>
+    <div class="tiles">
+      <a class="tile" href="#goals"><div class="k">1 · Goal</div><div class="q">Whose model gets better?</div><div class="a">One customer's model, or the provider's base model for every customer</div></a>
+      <a class="tile" href="#venues"><div class="k">2 · Venue</div><div class="q">Where does the tuning run?</div><div class="a">In the customer's account, in the provider's, or in a clean room</div></a>
+      <a class="tile" href="#method"><div class="k">3 · Method</div><div class="q">How much of the model is trained?</div><div class="a">A probe, an adapter, or the full model: this sets the GPUs and the artefact</div></a>
+    </div>
+  </div>
+
+  <!-- ===================== PART 1 ===================== -->
+  <div class="part"><span class="lbl">Part 1</span><h2>The pattern</h2></div>
+
+  <section class="block" id="loop">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge alt">0</span>
+        <div><h3>One loop, five capabilities</h3><p class="tagline">Every model improvement on customer data goes round the same loop</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 400" role="img" aria-label="The improvement loop: capture, consent, share, tune, evaluate, release">
+            <defs>
+              <marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker>
+            </defs>
+            <circle cx="480" cy="200" r="138" fill="none" stroke="#E3EBEA" stroke-width="26"/>
+            <circle cx="480" cy="200" r="86" fill="#0E2E2C"/>
+            <text x="480" y="192" font-size="15" fill="#fff" text-anchor="middle">Customer data,</text>
+            <text x="480" y="212" font-size="15" fill="#fff" text-anchor="middle">provider weights</text>
+            <text x="480" y="232" font-size="11" fill="#BFE6E3" text-anchor="middle">each with its owner's rules</text>
+            <!-- nodes: 6 around circle -->
+            <g>
+              <rect x="410" y="22" width="140" height="56" rx="12" fill="#E6F7F6" stroke="#00A19A"/>
+              <text x="480" y="45" font-size="13.5" fill="#0E2E2C" text-anchor="middle">1 · Capture</text>
+              <text x="480" y="63" font-size="10.5" fill="#00615C" text-anchor="middle">inference tables</text>
+            </g>
+            <g>
+              <rect x="640" y="92" width="170" height="56" rx="12" fill="#E6F7F6" stroke="#00A19A"/>
+              <text x="725" y="115" font-size="13.5" fill="#0E2E2C" text-anchor="middle">2 · Consent</text>
+              <text x="725" y="133" font-size="10.5" fill="#00615C" text-anchor="middle">Unity Catalog tags, views</text>
+            </g>
+            <g>
+              <rect x="640" y="252" width="170" height="56" rx="12" fill="#E6F7F6" stroke="#00A19A"/>
+              <text x="725" y="275" font-size="13.5" fill="#0E2E2C" text-anchor="middle">3 · Share</text>
+              <text x="725" y="293" font-size="10.5" fill="#00615C" text-anchor="middle">OpenSharing · Clean Rooms</text>
+            </g>
+            <g>
+              <rect x="410" y="322" width="140" height="56" rx="12" fill="#E6F7F6" stroke="#00A19A"/>
+              <text x="480" y="345" font-size="13.5" fill="#0E2E2C" text-anchor="middle">4 · Tune</text>
+              <text x="480" y="363" font-size="10.5" fill="#00615C" text-anchor="middle">AI Runtime GPUs</text>
+            </g>
+            <g>
+              <rect x="150" y="252" width="170" height="56" rx="12" fill="#E6F7F6" stroke="#00A19A"/>
+              <text x="235" y="275" font-size="13.5" fill="#0E2E2C" text-anchor="middle">5 · Evaluate</text>
+              <text x="235" y="293" font-size="10.5" fill="#00615C" text-anchor="middle">MLflow, against a baseline</text>
+            </g>
+            <g>
+              <rect x="150" y="92" width="170" height="56" rx="12" fill="#E6F7F6" stroke="#00A19A"/>
+              <text x="235" y="115" font-size="13.5" fill="#0E2E2C" text-anchor="middle">6 · Release</text>
+              <text x="235" y="133" font-size="10.5" fill="#00615C" text-anchor="middle">UC model, alias, serving</text>
+            </g>
+            <!-- arrows clockwise -->
+            <path d="M552,52 C600,58 640,74 662,90" fill="none" stroke="#00A19A" stroke-width="2" marker-end="url(#a0)"/>
+            <path d="M745,150 C760,185 760,215 745,248" fill="none" stroke="#00A19A" stroke-width="2" marker-end="url(#a0)"/>
+            <path d="M662,310 C640,326 600,342 554,348" fill="none" stroke="#00A19A" stroke-width="2" marker-end="url(#a0)"/>
+            <path d="M408,348 C360,342 320,326 298,310" fill="none" stroke="#00A19A" stroke-width="2" marker-end="url(#a0)"/>
+            <path d="M215,250 C200,215 200,185 215,152" fill="none" stroke="#00A19A" stroke-width="2" marker-end="url(#a0)"/>
+            <path d="M298,90 C320,74 360,58 406,52" fill="none" stroke="#00A19A" stroke-width="2" marker-end="url(#a0)"/>
+            <text x="70" y="40" font-size="11" fill="#6B7280">served model creates</text>
+            <text x="70" y="55" font-size="11" fill="#6B7280">the next training set</text>
+            <text x="820" y="380" font-size="11" fill="#6B7280" text-anchor="middle">venue decides who sees what</text>
+          </svg>
+        </div>
+        <div class="tbl-wrap">
+          <table class="cov cmp">
+            <tr><th>Step</th><th>Capability</th><th>What it does</th></tr>
+            <tr><td>Capture</td><td><a href="#it">Inference tables</a>, Zerobus Ingest</td><td>Logs every request and response to Delta; telemetry and feedback land beside it</td></tr>
+            <tr><td>Consent</td><td>Unity Catalog tags and views</td><td>Records what each dataset may be used for; a view is the unit you share</td></tr>
+            <tr><td>Share</td><td><a href="#sharing">OpenSharing</a>, <a href="#cr">Clean Rooms</a></td><td>Moves the model to the data, the data to the model, or both into a neutral room</td></tr>
+            <tr><td>Tune</td><td><a href="#air">AI Runtime</a></td><td>Serverless A10, H100, RTX PRO 6000 and B300 GPUs for fine-tuning, with your own Docker image</td></tr>
+            <tr><td>Evaluate</td><td>MLflow</td><td>Runs, metrics and the dataset each run used, compared with the base model</td></tr>
+            <tr><td>Release</td><td><a href="#release">Unity Catalog models, Model Serving</a></td><td>Versions, aliases, gradual rollout; the served model feeds the next capture</td></tr>
+          </table>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="block" id="goals">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge alt">1</span>
+        <div><h3>Two goals: one customer's model, or the base model</h3><p class="tagline">They need different rights, venues and economics, so name the goal first</p></div>
+      </div>
+      <div class="card-text">
+        <div class="tbl-wrap">
+          <table class="cov cmp">
+            <tr><th></th><th>Goal 1 · A better model for one customer</th><th>Goal 2 · A better base model for every customer</th></tr>
+            <tr><td>Who benefits</td><td>That customer</td><td>Every customer of the provider</td></tr>
+            <tr><td>Consent needed</td><td>Narrow: "tune a model for us"</td><td>Broad: "improve your product for everyone"</td></tr>
+            <tr><td>Where the result lives</td><td>With, or for, the customer</td><td>With the provider</td></tr>
+            <tr><td>Data volume</td><td>Often small, if the base model already works zero-shot</td><td>Grows with every customer who opts in</td></tr>
+            <tr><td>Hardest part</td><td>Protecting the provider's weights</td><td>Getting, recording and honouring consent</td></tr>
+          </table>
+        </div>
+        <p style="margin-top:14px">Goal 2 rarely starts on day one. It grows out of goal 1: the same captured data serves both, so tag usage rights on every dataset from the start, and let the customer widen consent step by step.</p>
+        <div class="diagram" style="margin-top:14px">
+          <svg viewBox="0 0 960 270" role="img" aria-label="Consent ladder from nothing leaving to a raw subset shared">
+            <text x="24" y="30" font-size="14" fill="#0E2E2C">The consent ladder: each step releases more, and needs a broader agreement</text>
+            <rect x="24" y="210" width="700" height="44" rx="10" fill="#F6F8F8" stroke="#E3EBEA"/>
+            <text x="44" y="237" font-size="12.5" fill="#0E2E2C">Step 0 · Nothing leaves: only the customer's own model improves</text>
+            <rect x="84" y="158" width="700" height="44" rx="10" fill="#E6F7F6" stroke="#BFE6E3"/>
+            <text x="104" y="185" font-size="12.5" fill="#0E2E2C">Step 1 · Learned updates only, exported by approved clean room code</text>
+            <rect x="144" y="106" width="700" height="44" rx="10" fill="#00A19A" opacity=".85"/>
+            <text x="164" y="133" font-size="12.5" fill="#fff">Step 2 · Embeddings and outcomes, through a shared view</text>
+            <rect x="204" y="54" width="700" height="44" rx="10" fill="#0E2E2C"/>
+            <text x="224" y="81" font-size="12.5" fill="#fff">Step 3 · A curated raw subset, shared, revocable, consent-tagged</text>
+            <text x="760" y="237" font-size="11" fill="#6B7280">exposure: none</text>
+            <text x="800" y="185" font-size="11" fill="#6B7280">low</text>
+            <text x="860" y="133" font-size="11" fill="#6B7280">medium</text>
+            <text x="904" y="46" font-size="11" fill="#6B7280" text-anchor="end">exposure: high</text>
+            <line x1="940" y1="250" x2="940" y2="60" stroke="#C9D8D6" stroke-width="2"/>
+            <path d="M934,66 L940,54 L946,66 z" fill="#C9D8D6"/>
+          </svg>
+        </div>
+        <div class="note">Revoking a share stops future reads. It doesn't untrain a model that has already learned from the data, so what happens to derived weights is a contract question, not a platform one. Step 1 is a design to test, not a documented pattern; see <a href="#cr">Clean Rooms</a>.</div>
+      </div>
+    </article>
+  </section>
+
+  <section class="block" id="venues">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge alt">2</span>
+        <div><h3>Where the tuning runs</h3><p class="tagline">Three venues, decided by who may see the data and who may see the weights</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 290" role="img" aria-label="Three venues for fine-tuning">
+            <defs>
+              <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker>
+            </defs>
+            <!-- V1 -->
+            <rect x="16" y="14" width="296" height="262" rx="14" fill="#fff" stroke="#00A19A" stroke-width="1.5"/>
+            <text x="36" y="42" font-size="15" fill="#0E2E2C">A · Customer's account</text>
+            <text x="36" y="60" font-size="11.5" fill="#6B7280">the model goes to the data</text>
+            <rect x="36" y="78" width="256" height="34" rx="8" fill="#F6F8F8" stroke="#C9D8D6"/>
+            <text x="164" y="100" font-size="11.5" fill="#3B3D3E" text-anchor="middle">Provider: base model</text>
+            <line x1="164" y1="112" x2="164" y2="138" stroke="#00A19A" stroke-width="2" marker-end="url(#a2)"/>
+            <text x="172" y="130" font-size="10" fill="#00615C">OpenSharing</text>
+            <rect x="36" y="142" width="256" height="78" rx="8" fill="#0E2E2C"/>
+            <text x="164" y="166" font-size="12" fill="#fff" text-anchor="middle">Customer account</text>
+            <text x="164" y="186" font-size="10.5" fill="#BFE6E3" text-anchor="middle">data stays · tune on AI Runtime</text>
+            <text x="164" y="203" font-size="10.5" fill="#BFE6E3" text-anchor="middle">tuned model stays</text>
+            <text x="164" y="248" font-size="11" fill="#B45309" text-anchor="middle">weights readable by the customer</text>
+            <!-- V2 -->
+            <rect x="332" y="14" width="296" height="262" rx="14" fill="#fff" stroke="#E3EBEA"/>
+            <text x="352" y="42" font-size="15" fill="#0E2E2C">B · Provider's account</text>
+            <text x="352" y="60" font-size="11.5" fill="#6B7280">the data goes to the model</text>
+            <rect x="352" y="78" width="256" height="34" rx="8" fill="#F6F8F8" stroke="#C9D8D6"/>
+            <text x="480" y="100" font-size="11.5" fill="#3B3D3E" text-anchor="middle">Customer: curated, tagged views</text>
+            <line x1="480" y1="112" x2="480" y2="138" stroke="#00A19A" stroke-width="2" marker-end="url(#a2)"/>
+            <text x="488" y="130" font-size="10" fill="#00615C">OpenSharing, revocable</text>
+            <rect x="352" y="142" width="256" height="78" rx="8" fill="#0E2E2C"/>
+            <text x="480" y="166" font-size="12" fill="#fff" text-anchor="middle">Provider account</text>
+            <text x="480" y="186" font-size="10.5" fill="#BFE6E3" text-anchor="middle">tune on AI Runtime</text>
+            <text x="480" y="203" font-size="10.5" fill="#BFE6E3" text-anchor="middle">weights never leave</text>
+            <text x="480" y="248" font-size="11" fill="#B45309" text-anchor="middle">customer data readable by the provider</text>
+            <!-- V3 -->
+            <rect x="648" y="14" width="296" height="262" rx="14" fill="#fff" stroke="#E3EBEA"/>
+            <text x="668" y="42" font-size="15" fill="#0E2E2C">C · Clean room</text>
+            <text x="668" y="60" font-size="11.5" fill="#6B7280">both go to a neutral room</text>
+            <rect x="668" y="78" width="122" height="34" rx="8" fill="#F6F8F8" stroke="#C9D8D6"/>
+            <text x="729" y="100" font-size="11" fill="#3B3D3E" text-anchor="middle">Provider weights</text>
+            <rect x="802" y="78" width="122" height="34" rx="8" fill="#F6F8F8" stroke="#C9D8D6"/>
+            <text x="863" y="100" font-size="11" fill="#3B3D3E" text-anchor="middle">Customer data</text>
+            <line x1="729" y1="112" x2="760" y2="138" stroke="#00A19A" stroke-width="2" marker-end="url(#a2)"/>
+            <line x1="863" y1="112" x2="832" y2="138" stroke="#00A19A" stroke-width="2" marker-end="url(#a2)"/>
+            <rect x="668" y="142" width="256" height="78" rx="8" fill="#0E2E2C"/>
+            <text x="796" y="166" font-size="12" fill="#fff" text-anchor="middle">Central clean room</text>
+            <text x="796" y="186" font-size="10.5" fill="#BFE6E3" text-anchor="middle">approved code on a GPU</text>
+            <text x="796" y="203" font-size="10.5" fill="#BFE6E3" text-anchor="middle">only its output comes back</text>
+            <text x="796" y="248" font-size="11" fill="#B45309" text-anchor="middle">GPU in preview; tables out, 30 days</text>
+          </svg>
+        </div>
+        <div class="tbl-wrap">
+          <table class="cov cmp">
+            <tr><th></th><th>A · Customer's account</th><th>B · Provider's account</th><th>C · Clean room</th></tr>
+            <tr><td>Customer data leaves its account</td><td>No</td><td>Yes, shared and revocable</td><td>Only into the neutral room</td></tr>
+            <tr><td>Provider weights visible to the customer</td><td>Yes: the licence is the guard</td><td>No</td><td>No</td></tr>
+            <tr><td>Serves goal</td><td>1</td><td>1 and 2</td><td>1, and 2 if updates may leave</td></tr>
+            <tr><td>GPU spend</td><td>Customer's bill</td><td>Provider's bill</td><td>To confirm</td></tr>
+            <tr><td>Maturity</td><td>Standard features</td><td>Standard features</td><td>GPU notebooks need a preview; output as tables only</td></tr>
+          </table>
+        </div>
+        <div class="note">Shared models can be loaded by anyone in the recipient workspace holding <code>EXECUTE</code> on the model, plus <code>USE SCHEMA</code> and <code>USE CATALOG</code>. That's what makes venue A fast, and also why the weights are exposed there.</div>
+      </div>
+    </article>
+  </section>
+
+  <section class="block" id="method">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge alt">3</span>
+        <div><h3>The method sets the GPUs, the artefact and the venue</h3><p class="tagline">How much of the model you train decides almost everything downstream</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 230" role="img" aria-label="Fine-tuning methods by size of what is trained">
+            <text x="24" y="30" font-size="14" fill="#0E2E2C">What is trained, from smallest to largest</text>
+            <rect x="24" y="50" width="912" height="30" rx="6" fill="#F6F8F8" stroke="#E3EBEA"/>
+            <rect x="24" y="50" width="40" height="30" rx="6" fill="#00A19A"/>
+            <text x="76" y="70" font-size="12" fill="#3B3D3E">Probe or head on a frozen encoder: megabytes · 1 GPU</text>
+            <rect x="24" y="96" width="912" height="30" rx="6" fill="#F6F8F8" stroke="#E3EBEA"/>
+            <rect x="24" y="96" width="150" height="30" rx="6" fill="#00A19A" opacity=".8"/>
+            <text x="186" y="116" font-size="12" fill="#3B3D3E">Adapter (e.g. LoRA): megabytes to gigabytes · 1–8 GPUs</text>
+            <rect x="24" y="142" width="912" height="30" rx="6" fill="#F6F8F8" stroke="#E3EBEA"/>
+            <rect x="24" y="142" width="640" height="30" rx="6" fill="#00615C"/>
+            <text x="44" y="162" font-size="12" fill="#fff">Full fine-tune: the whole model's size · 8 GPUs, often multi-node</text>
+            <rect x="24" y="188" width="912" height="30" rx="6" fill="#0E2E2C"/>
+            <text x="44" y="208" font-size="12" fill="#fff">Continued pre-training: the whole model, on a large corpus · many nodes, long runs</text>
+          </svg>
+        </div>
+        <div class="tbl-wrap">
+          <table class="cov cmp">
+            <tr><th>Method</th><th>Data needed</th><th>AI Runtime fit</th><th>Clean room fit</th></tr>
+            <tr><td>Probe or head</td><td>Small, labelled for the task</td><td>1×A10 or 1×H100</td><td>Good: the artefact fits easily in output tables</td></tr>
+            <tr><td>Adapter</td><td>Small to medium</td><td>1×H100 to 8×H100</td><td>Plausible, depending on size</td></tr>
+            <tr><td>Full fine-tune</td><td>Medium</td><td>8×H100 multi-node, or 8×B300 (288 GB per GPU, Public Preview)</td><td>Hard: large weights must leave as table rows</td></tr>
+            <tr><td>Continued pre-training</td><td>Large, often unlabelled</td><td>Multi-node, checkpointing across restarts</td><td>Impractical</td></tr>
+          </table>
+        </div>
+        <div class="note">Self-supervised models, such as joint-embedding world models, can learn from unlabelled video and telemetry, so labels matter mainly for downstream heads. That makes the data request lighter than for supervised fine-tuning. This is a general property of self-supervised learning, not a Databricks feature.</div>
+      </div>
+    </article>
+  </section>
+
+  <div class="reco" id="reco">
+    <h3>A recommended first pattern</h3>
+    <p>Tune in the customer's account. The provider shares its base model in with OpenSharing; the customer's data never moves; a light adaptation runs on AI Runtime in the customer's region; inference tables and operator feedback capture the next training set; every dataset carries a usage-rights tag from day one.</p>
+    <p>It's the fastest start, the GPU spend lands with the customer, and it lays the ground for goal 2. If the provider can't accept exposed weights, move the tuning into a clean room.</p>
+    <div class="qs">
+      <div class="t">To settle together</div>
+      <ul>
+        <li>Goal 1, goal 2, or both?</li>
+        <li>Probe, adapter or full fine-tune?</li>
+        <li>Which cloud and region is the first customer on?</li>
+        <li>Who owns weights tuned on a customer's data?</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===================== PART 2 ===================== -->
+  <div class="part"><span class="lbl">Part 2</span><h2>The five building blocks</h2></div>
+  <p class="part-lead">What each capability is, how it works, its limits, and its place in the loop.</p>
+
+  <!-- 01 INFERENCE TABLES -->
+  <section class="block" id="it">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge">01</span>
+        <div><h3>Inference tables: capture as you serve</h3><p class="tagline">Every request and response to a serving endpoint, logged to a Delta table in Unity Catalog</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 230" role="img" aria-label="Inference tables feed a training set">
+            <defs>
+              <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker>
+            </defs>
+            <rect x="16" y="80" width="150" height="64" rx="12" fill="#fff" stroke="#C9D8D6"/>
+            <text x="91" y="108" font-size="13" fill="#0E2E2C" text-anchor="middle">Client app</text>
+            <text x="91" y="126" font-size="10.5" fill="#6B7280" text-anchor="middle">sends client_request_id</text>
+            <rect x="206" y="80" width="170" height="64" rx="12" fill="#0E2E2C"/>
+            <text x="291" y="108" font-size="13" fill="#fff" text-anchor="middle">Serving endpoint</text>
+            <text x="291" y="126" font-size="10.5" fill="#BFE6E3" text-anchor="middle">custom model</text>
+            <rect x="416" y="80" width="170" height="64" rx="12" fill="#E6F7F6" stroke="#00A19A"/>
+            <text x="501" y="104" font-size="13" fill="#0E2E2C" text-anchor="middle">Inference table</text>
+            <text x="501" y="122" font-size="10.5" fill="#00615C" text-anchor="middle">request · response · status</text>
+            <text x="501" y="136" font-size="10.5" fill="#00615C" text-anchor="middle">served entity · time</text>
+            <rect x="416" y="166" width="170" height="50" rx="12" fill="#fff" stroke="#C9D8D6"/>
+            <text x="501" y="187" font-size="12" fill="#0E2E2C" text-anchor="middle">Feedback table</text>
+            <text x="501" y="203" font-size="10.5" fill="#6B7280" text-anchor="middle">operator verdicts = labels</text>
+            <rect x="626" y="80" width="150" height="64" rx="12" fill="#fff" stroke="#00A19A"/>
+            <text x="701" y="108" font-size="13" fill="#0E2E2C" text-anchor="middle">Training set</text>
+            <text x="701" y="126" font-size="10.5" fill="#6B7280" text-anchor="middle">joined, tagged view</text>
+            <rect x="816" y="80" width="128" height="64" rx="12" fill="#0E2E2C"/>
+            <text x="880" y="108" font-size="13" fill="#fff" text-anchor="middle">Fine-tune</text>
+            <text x="880" y="126" font-size="10.5" fill="#BFE6E3" text-anchor="middle">AI Runtime</text>
+            <line x1="166" y1="112" x2="202" y2="112" stroke="#00A19A" stroke-width="2" marker-end="url(#a3)"/>
+            <line x1="376" y1="112" x2="412" y2="112" stroke="#00A19A" stroke-width="2" marker-end="url(#a3)"/>
+            <line x1="586" y1="112" x2="622" y2="112" stroke="#00A19A" stroke-width="2" marker-end="url(#a3)"/>
+            <path d="M586,191 C606,191 606,130 622,128" fill="none" stroke="#00A19A" stroke-width="2" marker-end="url(#a3)"/>
+            <line x1="776" y1="112" x2="812" y2="112" stroke="#00A19A" stroke-width="2" marker-end="url(#a3)"/>
+            <text x="501" y="50" font-size="11.5" fill="#B45309" text-anchor="middle">over 1 MiB? logged as null, with an error code</text>
+            <line x1="501" y1="56" x2="501" y2="76" stroke="#B45309" stroke-width="1.5" stroke-dasharray="3 3"/>
+          </svg>
+        </div>
+        <ul class="plain">
+          <li>Turned on per endpoint, through AI Gateway. Rows land in a Unity Catalog Delta table you choose, so the usual grants, tags and lineage apply.</li>
+          <li>Columns include <code>request</code>, <code>response</code>, <code>status_code</code>, <code>request_time</code>, <code>served_entity_id</code>, <code>client_request_id</code> and <code>logging_error_codes</code>.</li>
+          <li>A client-supplied <code>client_request_id</code> is the join key to whatever happens next: an operator's verdict, a work order, an outcome.</li>
+        </ul>
+        <div class="tbl-wrap">
+          <table class="cov" style="margin-top:14px">
+            <tr><th>Limit</th><th>Value</th><th>So what</th></tr>
+            <tr><td>Largest logged request or response (serving endpoints)</td><td>1 MiB; larger is logged as <code>null</code></td><td>Log embeddings, events and scores, not raw frames or large tensors</td></tr>
+            <tr><td>Endpoint request size</td><td>16 MiB</td><td>A request can be valid to serve but too big to log</td></tr>
+            <tr><td>Delivery</td><td>Within seconds for CPU custom model endpoints (fast inference table); otherwise best effort, typically within an hour</td><td>Fine for training sets; don't build live control on it</td></tr>
+            <tr><td>Throughput</td><td>Delivery may degrade above 70 MB/s per custom model endpoint; sampling reduces volume</td><td>Sample at high rates</td></tr>
+            <tr><td>Errors</td><td>Requests that fail with 4xx or 5xx may not be logged</td><td>Log failures separately if you need them</td></tr>
+          </table>
+        </div>
+        <div class="note">Gateway inference tables on model services (external and foundation models) log up to 10 MiB per payload. They're billed, backed by Zerobus, and can't use storage behind a private endpoint. Which variant a GPU custom-model endpoint uses is worth confirming at build time.</div>
+      </div>
+      <button class="toggle" aria-expanded="false"><span class="chev">▼</span> From inference table to training set, in SQL</button>
+      <div class="panel"><div class="panel-in">
+        <pre class="code-block"><span class="c">-- join logged predictions to operator feedback, keep only rows the customer allows for tuning</span>
+CREATE OR REPLACE VIEW plant.ml.tuning_set AS
+SELECT i.client_request_id,
+       i.request_time,
+       i.request:inputs        AS model_input,
+       i.response:predictions  AS prediction,
+       f.verdict               AS label
+FROM   plant.ml.endpoint_payload i
+JOIN   plant.ml.operator_feedback f USING (client_request_id)
+WHERE  i.status_code = 200
+  AND  i.logging_error_codes IS NULL;
+
+<span class="c">-- record what this dataset may be used for</span>
+ALTER VIEW plant.ml.tuning_set SET TAGS ('usage_rights' = 'tune_customer_model');</pre>
+        <div class="note">The JSON paths depend on your model's signature. Tag values here are examples; define them as a governed tag so only a few people can assign them.</div>
+        <div class="refs">
+          <div class="t-label">References</div>
+          <a href="https://docs.databricks.com/aws/en/ai-gateway/inference-tables-serving-endpoints" target="_blank" rel="noopener">Inference tables for serving endpoints</a>
+          <a href="https://docs.databricks.com/aws/en/ai-gateway/inference-tables" target="_blank" rel="noopener">Gateway inference tables</a>
+          <a href="https://docs.databricks.com/aws/en/ingestion/zerobus-overview" target="_blank" rel="noopener">Zerobus Ingest</a>
+        </div>
+      </div></div>
+    </article>
+  </section>
+
+  <!-- 02 AI RUNTIME -->
+  <section class="block" id="air">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge">02</span>
+        <div><h3>AI Runtime: serverless GPUs for training</h3><p class="tagline">Bring your code or your container; Databricks finds, runs and releases the GPUs</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 250" role="img" aria-label="AI Runtime workload flow">
+            <defs>
+              <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker>
+            </defs>
+            <rect x="16" y="30" width="170" height="54" rx="10" fill="#fff" stroke="#C9D8D6"/>
+            <text x="101" y="53" font-size="12.5" fill="#0E2E2C" text-anchor="middle">CLI: workload.yaml</text>
+            <text x="101" y="70" font-size="10.5" fill="#6B7280" text-anchor="middle">databricks air run</text>
+            <rect x="16" y="98" width="170" height="54" rx="10" fill="#fff" stroke="#C9D8D6"/>
+            <text x="101" y="121" font-size="12.5" fill="#0E2E2C" text-anchor="middle">Notebook</text>
+            <text x="101" y="138" font-size="10.5" fill="#6B7280" text-anchor="middle">@distributed on one node</text>
+            <rect x="16" y="166" width="170" height="54" rx="10" fill="#fff" stroke="#C9D8D6"/>
+            <text x="101" y="189" font-size="12.5" fill="#0E2E2C" text-anchor="middle">Lakeflow Job</text>
+            <text x="101" y="206" font-size="10.5" fill="#6B7280" text-anchor="middle">scheduled retraining</text>
+            <rect x="246" y="30" width="300" height="190" rx="14" fill="#0E2E2C"/>
+            <rect x="246" y="30" width="300" height="6" rx="3" fill="#00A19A"/>
+            <text x="396" y="62" font-size="14" fill="#fff" text-anchor="middle">Serverless GPU pool</text>
+            <text x="396" y="82" font-size="11" fill="#BFE6E3" text-anchor="middle">managed or own Docker environment</text>
+            <rect x="266" y="98" width="124" height="34" rx="7" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.2)"/><text x="328" y="120" font-size="11" fill="#fff" text-anchor="middle">1×A10 · 24 GB</text>
+            <rect x="402" y="98" width="124" height="34" rx="7" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.2)"/><text x="464" y="120" font-size="11" fill="#fff" text-anchor="middle">1×H100 · 80 GB</text>
+            <rect x="266" y="140" width="124" height="34" rx="7" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.2)"/><text x="328" y="162" font-size="11" fill="#fff" text-anchor="middle">1×RTX 6000 · 96 GB</text>
+            <rect x="402" y="140" width="124" height="34" rx="7" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.2)"/><text x="464" y="162" font-size="11" fill="#fff" text-anchor="middle">8×H100 · multi-node</text>
+            <rect x="266" y="182" width="260" height="26" rx="7" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.2)" stroke-dasharray="4 3"/><text x="396" y="199" font-size="10.5" fill="#BFE6E3" text-anchor="middle">8×B300 · 288 GB per GPU · Public Preview</text>
+            <rect x="606" y="30" width="160" height="80" rx="12" fill="#E6F7F6" stroke="#00A19A"/>
+            <text x="686" y="58" font-size="12.5" fill="#0E2E2C" text-anchor="middle">Unity Catalog</text>
+            <text x="686" y="76" font-size="10.5" fill="#00615C" text-anchor="middle">volumes: files, checkpoints</text>
+            <text x="686" y="92" font-size="10.5" fill="#00615C" text-anchor="middle">tables: via Spark Connect</text>
+            <rect x="606" y="140" width="160" height="80" rx="12" fill="#E6F7F6" stroke="#00A19A"/>
+            <text x="686" y="168" font-size="12.5" fill="#0E2E2C" text-anchor="middle">MLflow</text>
+            <text x="686" y="186" font-size="10.5" fill="#00615C" text-anchor="middle">runs, metrics, GPU usage</text>
+            <text x="686" y="202" font-size="10.5" fill="#00615C" text-anchor="middle">logged model</text>
+            <rect x="806" y="140" width="138" height="80" rx="12" fill="#0E2E2C"/>
+            <text x="875" y="174" font-size="12.5" fill="#fff" text-anchor="middle">UC model</text>
+            <text x="875" y="192" font-size="10.5" fill="#BFE6E3" text-anchor="middle">version + alias</text>
+            <line x1="186" y1="57" x2="242" y2="90" stroke="#00A19A" stroke-width="2" marker-end="url(#a4)"/>
+            <line x1="186" y1="125" x2="242" y2="125" stroke="#00A19A" stroke-width="2" marker-end="url(#a4)"/>
+            <line x1="186" y1="193" x2="242" y2="160" stroke="#00A19A" stroke-width="2" marker-end="url(#a4)"/>
+            <path d="M602,70 L550,70" stroke="#00A19A" stroke-width="2" marker-end="url(#a4)"/>
+            <path d="M546,180 L602,180" stroke="#00A19A" stroke-width="2" marker-end="url(#a4)"/>
+            <line x1="766" y1="180" x2="802" y2="180" stroke="#00A19A" stroke-width="2" marker-end="url(#a4)"/>
+            <text x="576" y="62" font-size="10" fill="#00615C" text-anchor="middle">stream in</text>
+          </svg>
+        </div>
+        <div class="two">
+          <div class="opt"><h4>How you use it</h4><ul class="plain"><li>CLI workloads (<code>databricks air run</code>) take a YAML file: command, accelerator type and count, environment. They can span several nodes.</li><li>Notebooks run on one node; <code>@distributed</code> spreads a training function over all GPUs on it, with PyTorch DDP, FSDP or DeepSpeed.</li><li>Two managed environments (Standard, and an AI environment with PyTorch and Transformers), or your own Docker image from Artifact Registry.</li></ul></div>
+          <div class="opt"><h4>Limits to plan for</h4><ul class="plain"><li>CLI jobs run for up to 14 days; notebook sessions and notebook jobs up to two days. Checkpoint and restart long runs.</li><li>Capacity is on demand and can be constrained in a region. In high demand AI Runtime may use GPUs in another region, with possible egress cost.</li><li>Availability, accelerators and multi-node support vary by Geo and workspace. Check before you promise a region.</li></ul></div>
+        </div>
+      </div>
+      <button class="toggle" aria-expanded="false"><span class="chev">▼</span> A workload in your own container</button>
+      <div class="panel"><div class="panel-in">
+        <pre class="code-block"><span class="c"># workload.yaml: fine-tune in a custom image on one 8×H100 node</span>
+experiment_name: plant-adapter
+environment:
+  unity_catalog_image: main.ml.trainer:v3     <span class="c"># image pushed to Artifact Registry</span>
+compute:
+  num_accelerators: 8
+  accelerator_type: GPU_8xH100
+command: python /app/train.py --data /Volumes/plant/ml/clips --out /Volumes/plant/ml/ckpt
+
+<span class="c"># submit and follow the logs</span>
+databricks air run -f workload.yaml --watch</pre>
+        <ul class="plain" style="margin-top:14px">
+          <li>Volumes are the main path for large files and checkpoints; they're tuned for large sequential reads. Copy many small files to local disk first, or use <code>UCVolumeDataset</code> (Beta).</li>
+          <li>Tables come in through Spark Connect, or stream into PyTorch with <code>UCDataset</code> (Beta).</li>
+          <li>With a custom image, <code>environment.dependencies</code> and <code>environment.version</code> aren't allowed; bake the dependencies into the image.</li>
+        </ul>
+        <div class="refs">
+          <div class="t-label">References</div>
+          <a href="https://docs.databricks.com/aws/en/machine-learning/ai-runtime/overview" target="_blank" rel="noopener">AI Runtime overview</a>
+          <a href="https://docs.databricks.com/aws/en/machine-learning/ai-runtime/connecting/cli/docker-images" target="_blank" rel="noopener">Custom Docker images</a>
+          <a href="https://docs.databricks.com/aws/en/machine-learning/ai-runtime/develop-workloads/dataloading" target="_blank" rel="noopener">Load data on AI Runtime</a>
+          <a href="https://docs.databricks.com/aws/en/machine-learning/ai-runtime/connecting/distributed-training" target="_blank" rel="noopener">Distributed training</a>
+        </div>
+      </div></div>
+    </article>
+  </section>
+
+  <!-- 03 OPENSHARING -->
+  <section class="block" id="sharing">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge">03</span>
+        <div><h3>OpenSharing: move access, not copies</h3><p class="tagline">Share tables, views, volumes and models across accounts, clouds and regions, and revoke at any time</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 270" role="img" aria-label="OpenSharing in both directions between provider and customer">
+            <defs>
+              <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker>
+              <marker id="a5b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1FDFD5"/></marker>
+            </defs>
+            <rect x="16" y="20" width="300" height="230" rx="14" fill="#fff" stroke="#C9D8D6"/>
+            <text x="166" y="48" font-size="15" fill="#0E2E2C" text-anchor="middle">Model provider</text>
+            <text x="166" y="66" font-size="11" fill="#6B7280" text-anchor="middle">Unity Catalog metastore</text>
+            <rect x="40" y="86" width="252" height="40" rx="8" fill="#00A19A" opacity=".16"/><text x="166" y="111" font-size="12" fill="#3B3D3E" text-anchor="middle">registered model: base weights</text>
+            <rect x="40" y="170" width="252" height="40" rx="8" fill="#1FDFD5" opacity=".2"/><text x="166" y="195" font-size="12" fill="#3B3D3E" text-anchor="middle">received: customer's tagged views</text>
+            <rect x="644" y="20" width="300" height="230" rx="14" fill="#fff" stroke="#C9D8D6"/>
+            <text x="794" y="48" font-size="15" fill="#0E2E2C" text-anchor="middle">End customer</text>
+            <text x="794" y="66" font-size="11" fill="#6B7280" text-anchor="middle">any cloud, any region</text>
+            <rect x="668" y="86" width="252" height="40" rx="8" fill="#00A19A" opacity=".16"/><text x="794" y="111" font-size="12" fill="#3B3D3E" text-anchor="middle">received: base model, loadable</text>
+            <rect x="668" y="170" width="252" height="40" rx="8" fill="#1FDFD5" opacity=".2"/><text x="794" y="195" font-size="12" fill="#3B3D3E" text-anchor="middle">own data: curated, tagged views</text>
+            <line x1="292" y1="106" x2="664" y2="106" stroke="#00A19A" stroke-width="2.5" marker-end="url(#a5)"/>
+            <text x="480" y="96" font-size="12" fill="#00615C" text-anchor="middle">share 1 · model to the data (venue A)</text>
+            <line x1="668" y1="190" x2="296" y2="190" stroke="#1FDFD5" stroke-width="2.5" marker-end="url(#a5b)"/>
+            <text x="480" y="180" font-size="12" fill="#00615C" text-anchor="middle">share 2 · data to the model (venue B)</text>
+            <text x="480" y="232" font-size="11" fill="#6B7280" text-anchor="middle">no copies · read-only · revocable · audited on both sides</text>
+          </svg>
+        </div>
+        <div class="tbl-wrap">
+          <table class="cov cmp">
+            <tr><th></th><th>Databricks-to-Databricks</th><th>Databricks-to-Open</th></tr>
+            <tr><td>Recipient</td><td>Any Unity Catalog workspace, on AWS, Azure or Google Cloud</td><td>Any platform: Spark, pandas, Power BI and more</td></tr>
+            <tr><td>Can share</td><td>Tables, views, streaming and materialized views, volumes, models, notebooks, agent skills</td><td>Tabular data only</td></tr>
+            <tr><td>Authentication</td><td>No tokens: the sharing identifier and Unity Catalog</td><td>Bearer token, or OIDC federation</td></tr>
+            <tr><td>Fit here</td><td>Both directions of the loop</td><td>A provider whose training stack isn't on Databricks</td></tr>
+          </table>
+        </div>
+        <ul class="plain" style="margin-top:14px">
+          <li>Dynamic views filter rows and columns per recipient, so one share can serve many recipients with different rights.</li>
+          <li>Tables shared with history can be read as a Structured Streaming source and time-travelled by the recipient.</li>
+          <li>Within a region there's no egress cost. Across clouds or regions the cloud vendor may charge egress, because the data isn't replicated.</li>
+          <li>Revocation works per share, per recipient, by IP, or by deleting the recipient. Both sides can audit activity in system tables and audit logs.</li>
+        </ul>
+      </div>
+      <button class="toggle" aria-expanded="false"><span class="chev">▼</span> Both shares in SQL</button>
+      <div class="panel"><div class="panel-in">
+        <pre class="code-block"><span class="c">-- provider: share the base model to the customer (venue A)</span>
+CREATE SHARE base_model_share;
+ALTER SHARE base_model_share ADD MODEL models.world.base;
+CREATE RECIPIENT plant_customer USING ID 'aws:eu-west-1:&lt;metastore-uuid&gt;';
+GRANT SELECT ON SHARE base_model_share TO RECIPIENT plant_customer;
+
+<span class="c">-- customer: share consented views and clips back (venue B)</span>
+CREATE SHARE tuning_data_share;
+ALTER SHARE tuning_data_share ADD VIEW plant.ml.tuning_set;
+ALTER SHARE tuning_data_share ADD VOLUME plant.ml.clips;
+GRANT SELECT ON SHARE tuning_data_share TO RECIPIENT model_provider;
+
+<span class="c">-- either side, at any time</span>
+REVOKE SELECT ON SHARE tuning_data_share FROM RECIPIENT model_provider;</pre>
+        <div class="note">A shared model and all its dependencies must sit in the same share. Recipients create their own serving endpoints in their own region.</div>
+        <div class="refs">
+          <div class="t-label">References</div>
+          <a href="https://docs.databricks.com/aws/en/opensharing/" target="_blank" rel="noopener">What is OpenSharing?</a>
+          <a href="https://docs.databricks.com/aws/en/opensharing/create-share" target="_blank" rel="noopener">Create shares</a>
+          <a href="https://docs.databricks.com/aws/en/opensharing/read-data-databricks" target="_blank" rel="noopener">Read shared data and models</a>
+          <a href="https://docs.databricks.com/aws/en/opensharing/grant-access" target="_blank" rel="noopener">Grant and revoke access</a>
+        </div>
+      </div></div>
+    </article>
+  </section>
+
+  <!-- 04 CLEAN ROOMS -->
+  <section class="block" id="cr">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge">04</span>
+        <div><h3>Clean Rooms: compute on both, reveal neither</h3><p class="tagline">Both parties share into a neutral, Databricks-managed room; only agreed code runs there</p></div>
+      </div>
+      <div class="card-text">
+        <div class="diagram">
+          <svg viewBox="0 0 960 260" role="img" aria-label="Tuning in an approval-based clean room with the provider as runner">
+            <defs>
+              <marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker>
+            </defs>
+            <rect x="16" y="40" width="210" height="140" rx="14" fill="#fff" stroke="#C9D8D6"/>
+            <text x="121" y="68" font-size="14" fill="#0E2E2C" text-anchor="middle">Provider</text>
+            <rect x="34" y="84" width="174" height="28" rx="6" fill="#00A19A" opacity=".16"/><text x="121" y="103" font-size="11" fill="#3B3D3E" text-anchor="middle">weights (volume)</text>
+            <rect x="34" y="120" width="174" height="28" rx="6" fill="#00A19A" opacity=".16"/><text x="121" y="139" font-size="11" fill="#3B3D3E" text-anchor="middle">training notebook</text>
+            <rect x="734" y="40" width="210" height="140" rx="14" fill="#fff" stroke="#C9D8D6"/>
+            <text x="839" y="68" font-size="14" fill="#0E2E2C" text-anchor="middle">Customer</text>
+            <rect x="752" y="84" width="174" height="28" rx="6" fill="#1FDFD5" opacity=".2"/><text x="839" y="103" font-size="11" fill="#3B3D3E" text-anchor="middle">curated tables</text>
+            <rect x="752" y="120" width="174" height="28" rx="6" fill="#1FDFD5" opacity=".2"/><text x="839" y="139" font-size="11" fill="#3B3D3E" text-anchor="middle">reviews and approves code</text>
+            <rect x="286" y="20" width="388" height="180" rx="14" fill="#0E2E2C"/>
+            <rect x="286" y="20" width="388" height="6" rx="3" fill="#00A19A"/>
+            <text x="480" y="54" font-size="14.5" fill="#fff" text-anchor="middle">Approval-based clean room</text>
+            <text x="480" y="74" font-size="11" fill="#BFE6E3" text-anchor="middle">neither side sees the other's assets</text>
+            <rect x="316" y="92" width="328" height="44" rx="8" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.2)"/>
+            <text x="480" y="112" font-size="12" fill="#fff" text-anchor="middle">Notebook on a clean room GPU</text>
+            <text x="480" y="128" font-size="10.5" fill="#BFE6E3" text-anchor="middle">runner: the provider · approved by the customer</text>
+            <text x="480" y="160" font-size="11" fill="#BFE6E3" text-anchor="middle">writes the tuned artefact to cr_output_schema</text>
+            <text x="480" y="178" font-size="11" fill="#BFE6E3" text-anchor="middle">(runner-only, as tables)</text>
+            <line x1="226" y1="110" x2="282" y2="110" stroke="#00A19A" stroke-width="2" marker-end="url(#a6)"/>
+            <line x1="734" y1="110" x2="678" y2="110" stroke="#00A19A" stroke-width="2" marker-end="url(#a6)"/>
+            <rect x="286" y="220" width="388" height="34" rx="10" fill="#E6F7F6" stroke="#00A19A"/>
+            <text x="480" y="242" font-size="12" fill="#0E2E2C" text-anchor="middle">Provider's output catalog · read-only · 30 days, then copy out</text>
+            <line x1="480" y1="200" x2="480" y2="216" stroke="#00A19A" stroke-width="2" marker-end="url(#a6)"/>
+          </svg>
+        </div>
+        <p>Clean rooms come in three types: approval-based (every analysis approved by the others), packaged (the provider's code and data hidden from the consumer) and Genie (Beta). For tuning, the type matters more than it first appears.</p>
+        <div class="two" style="margin-top:12px">
+          <div class="opt"><h4>Why approval-based, not packaged</h4><ul class="plain"><li>In a packaged room the provider can't see run output or output tables. Only the consumer can, so a tuned artefact would land with the customer.</li><li>In an approval-based room the designated runner gets the output. Make the provider the runner, and the customer's approval of the training code becomes its consent record.</li><li>Notebooks are visible to all parties in an approval-based room; data assets show only names and column types.</li></ul></div>
+          <div class="opt"><h4>Constraints to test</h4><ul class="plain"><li>GPU notebooks (1×A10, 1×H100, 1×RTX6000, 8×H100) need the Clean Rooms AI Runtime preview, with central rooms on AWS in <code>us-east-1</code>, <code>us-east-2</code>, <code>us-west-2</code>, <code>ca-central-1</code>, <code>eu-west-1</code> or <code>sa-east-1</code>, and on Azure in <code>eastus</code> or <code>westus</code>.</li><li>Output is tables only, up to 100 per run, kept 30 days. Weights must leave as rows: easy for a probe, awkward for a full model.</li><li>Any change to the code, accelerator or environment is a new version, approved again (up to 10 versions).</li></ul></div>
+        </div>
+        <div class="note">This tuning design is our reading of the documented behaviour, not a documented pattern; test it before relying on it. For clean rooms in depth, see <a href="https://dangold5.github.io/databricks-clean-rooms/" target="_blank" rel="noopener">the Clean Rooms page</a>.</div>
+        <div class="refs">
+          <div class="t-label">References</div>
+          <a href="https://docs.databricks.com/aws/en/clean-rooms/clean-room-notebook#gpu" target="_blank" rel="noopener">Clean room notebooks on GPU</a>
+          <a href="https://docs.databricks.com/aws/en/clean-rooms/packaged-clean-rooms" target="_blank" rel="noopener">Packaged clean rooms</a>
+          <a href="https://docs.databricks.com/aws/en/clean-rooms/output-tables" target="_blank" rel="noopener">Output tables</a>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- 05 FINE-TUNING -->
+  <section class="block" id="ft">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge">05</span>
+        <div><h3>Fine-tuning in practice</h3><p class="tagline">Bring your own training code to AI Runtime; Databricks supplies GPUs, data access and tracking</p></div>
+      </div>
+      <div class="card-text">
+        <p>The managed Foundation Model Fine-tuning service has reached end of life. Databricks now recommends AI Runtime for training and fine-tuning, which suits a custom model anyway: the training loop stays yours.</p>
+        <div class="diagram" style="margin-top:12px">
+          <svg viewBox="0 0 960 170" role="img" aria-label="Fine-tuning run lifecycle">
+            <defs>
+              <marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00A19A"/></marker>
+            </defs>
+            <g font-size="12" text-anchor="middle">
+              <rect x="16" y="50" width="140" height="64" rx="12" fill="#E6F7F6" stroke="#00A19A"/><text x="86" y="78" fill="#0E2E2C">Dataset</text><text x="86" y="96" font-size="10.5" fill="#00615C">tagged view, version</text>
+              <rect x="176" y="50" width="140" height="64" rx="12" fill="#E6F7F6" stroke="#00A19A"/><text x="246" y="78" fill="#0E2E2C">Base model</text><text x="246" y="96" font-size="10.5" fill="#00615C">UC model, alias</text>
+              <rect x="336" y="50" width="140" height="64" rx="12" fill="#0E2E2C"/><text x="406" y="78" fill="#fff">Train</text><text x="406" y="96" font-size="10.5" fill="#BFE6E3">probe · adapter · full</text>
+              <rect x="496" y="50" width="140" height="64" rx="12" fill="#E6F7F6" stroke="#00A19A"/><text x="566" y="78" fill="#0E2E2C">Checkpoint</text><text x="566" y="96" font-size="10.5" fill="#00615C">to a volume</text>
+              <rect x="656" y="50" width="140" height="64" rx="12" fill="#E6F7F6" stroke="#00A19A"/><text x="726" y="78" fill="#0E2E2C">Evaluate</text><text x="726" y="96" font-size="10.5" fill="#00615C">vs base, vs baseline</text>
+              <rect x="816" y="50" width="128" height="64" rx="12" fill="#0E2E2C"/><text x="880" y="78" fill="#fff">Register</text><text x="880" y="96" font-size="10.5" fill="#BFE6E3">new version</text>
+            </g>
+            <line x1="156" y1="82" x2="172" y2="82" stroke="#00A19A" stroke-width="2" marker-end="url(#a7)"/>
+            <line x1="316" y1="82" x2="332" y2="82" stroke="#00A19A" stroke-width="2" marker-end="url(#a7)"/>
+            <line x1="476" y1="82" x2="492" y2="82" stroke="#00A19A" stroke-width="2" marker-end="url(#a7)"/>
+            <line x1="636" y1="82" x2="652" y2="82" stroke="#00A19A" stroke-width="2" marker-end="url(#a7)"/>
+            <line x1="796" y1="82" x2="812" y2="82" stroke="#00A19A" stroke-width="2" marker-end="url(#a7)"/>
+            <text x="480" y="148" font-size="11.5" fill="#6B7280" text-anchor="middle">MLflow records the run, its parameters, metrics and input dataset, so a version traces back to the data that made it</text>
+          </svg>
+        </div>
+        <ol class="steps" style="margin-top:12px">
+          <li>Pin the data. Train from a view with a known table version, and log it as the run's input in MLflow.</li>
+          <li>Start small. Freeze the base, train a probe or adapter, and only go to a full fine-tune if the gain needs it.</li>
+          <li>Scale out on one node first. <code>@distributed</code> in a notebook moves single-GPU code to eight GPUs; multi-node comes from the CLI.</li>
+          <li>Checkpoint to a volume. Runs have maximum durations, and capacity can be pre-empted, so make restarts cheap.</li>
+          <li>Evaluate against two baselines: the base model, and what the customer does today. Register only what beats both.</li>
+        </ol>
+        <div class="refs">
+          <div class="t-label">References</div>
+          <a href="https://docs.databricks.com/aws/en/large-language-models/foundation-model-training/" target="_blank" rel="noopener">Foundation Model Fine-tuning (end of life)</a>
+          <a href="https://docs.databricks.com/aws/en/machine-learning/ai-runtime/" target="_blank" rel="noopener">AI Runtime</a>
+          <a href="https://docs.databricks.com/aws/en/machine-learning/ai-runtime/guides/performance-and-resiliency" target="_blank" rel="noopener">Performance and resiliency</a>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- 06 RELEASE -->
+  <section class="block" id="release">
+    <article class="card">
+      <div class="card-head">
+        <span class="num-badge">06</span>
+        <div><h3>Release and serve: close the loop</h3><p class="tagline">A tuned model becomes a Unity Catalog version, served where the data is</p></div>
+      </div>
+      <div class="card-text">
+        <ul class="plain">
+          <li>Models in Unity Catalog carry versions and aliases (for example <code>champion</code>, <code>challenger</code>). Serving and batch jobs load by alias, so promotion is one call, and rollback is the same call.</li>
+          <li>Model Serving splits traffic across versions for gradual rollout and A/B tests. Each endpoint logs to its inference table, which starts the loop again.</li>
+          <li>GPU endpoints are HTTPS request and response: 16 MiB per request, up to 597 s of execution. GPU_XLARGE has no autoscaling or scale to zero, so plan replicas for availability.</li>
+          <li>A model shared through OpenSharing is served by the recipient in its own region, on its own endpoint.</li>
+        </ul>
+        <div class="refs">
+          <div class="t-label">References</div>
+          <a href="https://docs.databricks.com/aws/en/machine-learning/manage-model-lifecycle/" target="_blank" rel="noopener">Model lifecycle in Unity Catalog</a>
+          <a href="https://docs.databricks.com/aws/en/machine-learning/model-serving/model-serving-limits" target="_blank" rel="noopener">Model Serving limits</a>
+          <a href="https://docs.databricks.com/aws/en/machine-learning/model-serving/create-manage-serving-endpoints" target="_blank" rel="noopener">GPU workload types</a>
+        </div>
+      </div>
+    </article>
+  </section>
+
+</div>
+
+<div class="content-wrap">
+  <div class="reserves" id="confirm">
+    <div class="wrap">
+      <h2>To confirm, and preview features</h2>
+      <p class="lead">In the interest of transparency, these points depend on features not yet GA, or on our reading of the documentation rather than a tested pattern.</p>
+      <ul>
+        <li><span>Tuning in an approval-based clean room</span> with the provider as runner, and exporting learned updates only (consent step 1), are designs to test, not documented patterns.</li>
+        <li><span>Clean room GPU notebooks</span> need the Clean Rooms AI Runtime preview; the ML and AI base environments there are in Beta.</li>
+        <li><span>8×B300</span> on AI Runtime is in Public Preview, on AWS, under a waitlist. <span>UCDataset</span> and <span>UCVolumeDataset</span> are in Beta.</li>
+        <li><span>Which inference table variant</span> a GPU custom-model endpoint uses, and so its payload limit, is worth confirming at build time.</li>
+        <li><span>Serving many tuned variants</span> on shared GPUs isn't covered here; size it with the account team.</li>
+        <li><span>What happens to derived weights</span> when a customer revokes a share is for the contract to settle.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="foot-cta">
+    <div class="foot-logo"><span class="nav-dot"></span> Databricks<span class="cust"> · <span data-cfg="customer">Your company</span></span></div>
+    <p>Questions on any of these points? The Databricks team can walk through them on your own data.</p>
+    <p class="small">For information. Links point to the official Databricks documentation (AWS variant), as of December 2026.</p>
+  </div>
+</footer>
+
+<script>
+  var CFG = {customer: 'Your company', for: "model providers and their customers' data teams"};
+  var q = new URLSearchParams(location.search);
+  Object.keys(CFG).forEach(function(k){ if (q.get(k)) CFG[k] = q.get(k); });
+  document.querySelectorAll('[data-cfg]').forEach(function(el){ el.textContent = CFG[el.dataset.cfg]; });
+  if (!q.get('customer')) document.querySelectorAll('.cust').forEach(function(el){ el.remove(); });
+  document.title = q.get('customer') ? 'Databricks for ' + CFG.customer + ' — Fine-tuning on customer data' : 'Databricks — Fine-tuning on customer data';
+
+  function setPanel(btn, open){
+    var panel = btn.nextElementSibling;
+    btn.setAttribute('aria-expanded', String(open));
+    panel.style.maxHeight = open ? panel.scrollHeight + 40 + 'px' : null;
+  }
+  document.querySelectorAll('.toggle').forEach(function(btn){
+    btn.addEventListener('click', function(){ setPanel(btn, btn.getAttribute('aria-expanded') !== 'true'); });
+  });
+  var allOpen = false;
+  document.getElementById('expandAll').addEventListener('click', function(){
+    allOpen = !allOpen;
+    document.querySelectorAll('.toggle').forEach(function(btn){ setPanel(btn, allOpen); });
+    this.textContent = allOpen ? 'Collapse all details' : 'Expand all details';
+  });
+</script>
+
+</body>
+</html>
